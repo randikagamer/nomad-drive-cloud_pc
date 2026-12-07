@@ -1,0 +1,45 @@
+
+name: Cloud PC System Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  system-check:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check Windows
+        shell: pwsh
+        run: |
+          Get-ComputerInfo |
+            Select-Object WindowsProductName
+
+      - name: Check CPU
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Processor |
+            Select-Object Name
+
+      - name: Check RAM
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_ComputerSystem |
+            Select-Object @{
+              Name="RAM_GB"
+              Expression={
+                [math]::Round(
+                  $_.TotalPhysicalMemory / 1GB, 2
+                )
+              }
+            }
+
+      - name: Check NVIDIA GPU
+        shell: pwsh
+        run: |
+          if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+            nvidia-smi
+          } else {
+            Write-Host "No NVIDIA GPU detected"
+          }
+          
